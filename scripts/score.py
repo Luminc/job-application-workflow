@@ -87,6 +87,9 @@ HEADERS = {
 SCORING_SYSTEM_PROMPT = P.read_profile_file("prompts", "scoring.md", required=True)
 METADATA_SYSTEM_PROMPT = P.read_profile_file("prompts", "metadata.md", required=True)
 
+# Fallback for the letter subject when prompts/metadata.md returns none.
+SUBJECT_PREFIX = {"en": "Application", "nl": "Sollicitatie", "de": "Bewerbung", "fr": "Candidature", "es": "Candidatura"}
+
 
 # ---------------------------------------------------------------------------
 # Seen-vacancies persistence
@@ -969,8 +972,10 @@ def create_application_folder(
 """
 
     language = metadata.get("language") or P.profile().get("language", "en")
-    # The metadata prompt writes the subject in the vacancy's language.
-    subject = metadata.get("subject") or f"Application {title}"
+    # The metadata prompt writes the subject in the vacancy's language; when it
+    # gives none, fall back to a prefix in the letter's language.
+    prefix = SUBJECT_PREFIX.get(str(language).split("-")[0].lower(), "Application")
+    subject = metadata.get("subject") or f"{prefix} {title}"
     language_line = f"language: {language}\n"
 
     letter_content = f"""\
