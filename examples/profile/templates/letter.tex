@@ -1,7 +1,8 @@
 % Cover letter template (pandoc + lualatex).
 % Your look lives here: fonts, margins, sender block. Sender details come from
 % profile.json ("sender") as sender.name, sender.email etc.; the letter's own frontmatter supplies
-% recipient, subject, salutation and language.
+% recipient, subject, salutation and language. The sign-off follows the language
+% (profile.json "closings" to change it); `closing:` in a letter overrides it.
 \documentclass[10pt,a4paper]{article}
 
 \usepackage{fontspec}
@@ -59,7 +60,7 @@ $salutation$,
 
 $body$
 
-$if(closing)$$closing$,$else$Kind regards,$endif$
+$if(closing)$$closing$$else$$if(default_closing)$$default_closing$$else$Kind regards$endif$$endif$,
 
 \vspace{2.5em}
 
