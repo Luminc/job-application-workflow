@@ -94,9 +94,7 @@ const leanPrompt = () => {
   const research = fs.existsSync(path.join(targetDir, 'research.md'))
     ? `\n<research>\n${fs.readFileSync(path.join(targetDir, 'research.md'), 'utf8').trim()}\n</research>\n` : '';
 
-  return `Draft the cover letter for this vacancy, in ${langName}.
-
-Use the files in your project knowledge; they are the standard the letter is held to:
+  return `Let's write a cover letter for this vacancy, in ${langName}, that connects my experience to the role in an honest way. My profile, style guide, source material and CV are in your project knowledge:
 ${refs.join('\n')}
 
 <letter_input>
@@ -109,12 +107,10 @@ ${fm.trim()}
 ${leanVacancy(vacancy)}
 </vacancy>
 ${research}
-Task:
-- Draft the letter body (~250 words), following the style guide exactly.
-- Choose which side leads for this role (content, image or systems); don't force the whole profile in.
-- Be specific to this organisation; use only claims the profile, CV or warehouse support.
-- Fill in or improve the frontmatter fields that are empty or generic (salutation, email, email_lead).
-- Output the complete letter-input.md: frontmatter, then the body without salutation or closing.
+Work in three steps, as you would in conversation:
+1. First think out loud: what is the one central idea or link that carries this letter, and which side of me leads for this role (content, image or systems)? Look in the research for a concrete detail neither of us would think of at first.
+2. Then write the letter around that idea (~250 words, body only, no salutation or closing). Use the style guide as a check afterwards, not as a recipe.
+3. Close with short remarks: the email_lead as a hook about their work (not about me), anything in the frontmatter to change, and what to attach or ask in the interview.
 `;
 };
 
