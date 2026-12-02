@@ -1000,6 +1000,47 @@ company_slug: {company_slug}
 # Terminal output
 # ---------------------------------------------------------------------------
 
+NVB_API = "https://api.nationalevacaturebank.nl/api/jobs/v3/sites/nationalevacaturebank.nl/jobs"
+_NVB_ID = re.compile(r"nationalevacaturebank\.nl/vacature/([0-9a-f-]{36})", re.I)
+# Hosts that answer a script with a login or bot wall, whatever the vacancy's
+# state: a status code from them says nothing.
+_NO_LINK_CHECK = ("linkedin.com", "indeed.")
+
+
+def vacancy_offline_reason(url: str, listing: dict) -> str | None:
+    """Best-effort check, at review time, that a vacancy is still up.
+
+    Returns a reason only on a definite signal; None means online *or*
+    unknown (timeouts, 403/429 and soft 404s stay silent). A vacancy can be
+    taken down between the search and the review: NVB then shows a related
+    vacancy at the same URL and the apply link 404s, so the card looks fine
+    while the job is gone. Only a warning -- y still works."""
+    m = _NVB_ID.search(url)
+    if m:
+        try:
+            resp = requests.get(f"{NVB_API}/{m.group(1)}", headers=HEADERS, timeout=10)
+            if resp.status_code in (404, 410):
+                return "no longer on Nationale Vacaturebank"
+            if resp.ok:
+                status = (resp.json() or {}).get("status")
+                if status and status != "active":
+                    return f"Nationale Vacaturebank lists it as '{status}'"
+        except Exception:
+            pass
+
+    link = listing.get("apply_link") or ("" if m else url)
+    if not link.startswith("http") or any(h in link for h in _NO_LINK_CHECK):
+        return None
+    try:
+        resp = requests.get(link, headers=HEADERS, timeout=10, allow_redirects=True, stream=True)
+        resp.close()
+        if resp.status_code in (404, 410):
+            return f"link gives HTTP {resp.status_code}: {resp.url[:70]}"
+    except Exception:
+        pass
+    return None
+
+
 def print_vacancy_card(listing: dict, detail: dict, score_info: dict,
                        scored_at: str | None = None):
     score = score_info.get("score", "?")
@@ -1323,6 +1364,9 @@ def review_inbox(inbox: dict, seen: dict, args, claude, metadata_prompt: str,
     for idx, (url, entry) in enumerate(to_review, 1):
         listing, detail, score_info = entry["listing"], entry["detail"], entry["score_info"]
         print_vacancy_card(listing, detail, score_info, scored_at=entry.get("scored_at"))
+        offline = vacancy_offline_reason(url, listing)
+        if offline:
+            print(f"  [!] Possibly offline: {offline} -- check before y")
 
         company_preview, title_preview = parse_company_and_title(listing, detail)
         slug_preview = make_slug(company_preview)
